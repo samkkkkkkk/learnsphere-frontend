@@ -84,7 +84,15 @@ export default function ReactLearn() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [isLessonChatOpen, setIsLessonChatOpen] = useState(false);
+  // 튜터 패널을 연 레슨의 id (닫혀 있으면 null). 패널은 그 레슨에 묶여 있다.
+  const [lessonChatFor, setLessonChatFor] = useState<number | null>(null);
+  // 레슨이 바뀌면 — 목록 선택·이전/다음·레벨 변경 등 어느 경로든 — 패널을 닫는다.
+  // effect가 아니라 렌더 중에 맞춘다. effect로 닫으면 패널이 새 레슨으로 한 번
+  // 마운트되면서 그 레슨의 대화 세션을 쓸데없이 만든다.
+  if (lessonChatFor !== null && lessonChatFor !== selectedLesson?.id) {
+    setLessonChatFor(null);
+  }
+  const isLessonChatOpen = lessonChatFor !== null;
   // 퀴즈 진도가 바뀌면 레슨 목록 완료 뱃지를 다시 그린다
   const [quizVersion, setQuizVersion] = useState(0);
 
@@ -372,7 +380,7 @@ export default function ReactLearn() {
               {!isLessonChatOpen && (
                 <button
                   className="lesson-chat-open-button"
-                  onClick={() => setIsLessonChatOpen(true)}
+                  onClick={() => setLessonChatFor(selectedLesson.id)}
                 >
                   💬 이 레슨에 대해 질문하기
                 </button>
@@ -443,7 +451,7 @@ export default function ReactLearn() {
                 key={selectedLesson.id}
                 lessonId={selectedLesson.id}
                 lessonTitle={selectedLesson.title}
-                onClose={() => setIsLessonChatOpen(false)}
+                onClose={() => setLessonChatFor(null)}
               />
             )}
             </div>
