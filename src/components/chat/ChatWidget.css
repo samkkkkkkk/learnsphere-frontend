@@ -348,6 +348,24 @@
   font-size: 0.72rem;
 }
 
+/* 레슨과 연결된 출처 — 누르면 해당 레슨으로 이동 */
+.chat-message__source--link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+.chat-message__source--link:hover,
+.chat-message__source--link:focus-visible {
+  border-color: var(--color-blue);
+}
+
+.chat-message__source-level {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
 /* --- 예시 질문 칩 --- */
 
 .chat-suggestions {

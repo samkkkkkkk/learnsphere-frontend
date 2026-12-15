@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import type { ChatMessage } from '../../api/chatApi';
 import MarkdownRenderer from '../MarkdownRenderer';
 import Spinner from '../ui/Spinner';
@@ -98,11 +99,24 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           {message.sources && message.sources.length > 0 && (
             <div className="chat-message__sources">
               <span className="chat-message__sources-label">참고 문서</span>
-              {message.sources.map(source => (
-                <span key={source} className="chat-message__source">
-                  {source}
-                </span>
-              ))}
+              {message.sources.map(source =>
+                source.lesson_id !== null && source.level !== null ? (
+                  <Link
+                    key={source.title}
+                    to="/react-learn"
+                    state={{ level: source.level, lessonId: source.lesson_id }}
+                    className="chat-message__source chat-message__source--link"
+                    title={`${source.level} 레슨으로 이동`}
+                  >
+                    <span className="chat-message__source-level">{source.level}</span>
+                    {source.title}
+                  </Link>
+                ) : (
+                  <span key={source.title} className="chat-message__source">
+                    {source.title}
+                  </span>
+                ),
+              )}
             </div>
           )}
         </div>
