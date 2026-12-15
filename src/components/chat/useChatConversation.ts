@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import * as chatApi from '../../api/chatApi';
-import type { ChatMessage } from '../../api/chatApi';
+import type { ChatMessage, ChatSource } from '../../api/chatApi';
 
 function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === 'AbortError';
@@ -138,7 +138,7 @@ export function useChatConversation(sessionId: number | null) {
         return true;
       };
 
-      const appendAnswer = (answer: string, sources: string[]) => {
+      const appendAnswer = (answer: string, sources: ChatSource[]) => {
         if (!stillShown()) return;
         setMessages(prev => [...prev, { role: 'assistant', content: answer, sources }]);
       };
