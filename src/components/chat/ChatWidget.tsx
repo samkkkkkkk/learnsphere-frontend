@@ -13,7 +13,7 @@ import './ChatWidget.css';
 
 /** 모든 페이지에서 열 수 있는 전역 튜터 챗. */
 const ChatWidget: React.FC = () => {
-  const { isOpen, toggleChat, closeChat } = useChatWidget();
+  const { isOpen, toggleChat, closeChat, isLessonTutorOpen } = useChatWidget();
   const { user } = useAuth();
   const { showToast } = useToast();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -158,7 +158,9 @@ const ChatWidget: React.FC = () => {
 
   return (
     <>
-      {isOpen && (
+      {/* 레슨 튜터가 열려 있으면 화면에서만 숨긴다. isOpen은 그대로 두어 진행 중인
+          답변이 끊기지 않고, 레슨 튜터를 닫으면 보던 대화로 돌아온다. */}
+      {isOpen && !isLessonTutorOpen && (
         <div className="chat-panel">
           <div className="chat-panel__header">
             <span>AI 튜터</span>
@@ -194,11 +196,13 @@ const ChatWidget: React.FC = () => {
         </div>
       )}
 
-      <button className="chat-fab" onClick={toggleChat} title="AI 튜터에게 질문하기" aria-label="AI 튜터에게 질문하기">
-        <span role="img" aria-hidden="true">
-          💬
-        </span>
-      </button>
+      {!isLessonTutorOpen && (
+        <button className="chat-fab" onClick={toggleChat} title="AI 튜터에게 질문하기" aria-label="AI 튜터에게 질문하기">
+          <span role="img" aria-hidden="true">
+            💬
+          </span>
+        </button>
+      )}
 
       <ConfirmModal
         open={pendingDeleteId !== null}

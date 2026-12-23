@@ -89,6 +89,21 @@
   height: fit-content;
 }
 
+/* 튜터를 본문 옆에 열면 목록을 접어 본문 폭을 지킨다.
+   900px 이하에서는 튜터가 서랍으로 떠서 폭을 나누지 않으므로 접지 않는다 */
+@media (min-width: 901px) {
+  .react-learn-content--tutor-open > .lesson-list {
+    display: none;
+  }
+}
+
+/* 사용자가 다시 펼친 목록 — 목록·본문·튜터를 나란히 둘 자리가 있을 때만 보인다 */
+@media (min-width: 1201px) {
+  .react-learn-content--tutor-open.react-learn-content--list-shown > .lesson-list {
+    display: block;
+  }
+}
+
 .lesson-list h3 {
   margin: 0 0 var(--space-4);
   color: var(--color-sub);
@@ -381,6 +396,8 @@
 
   .react-learn-content {
     flex-direction: column;
+    /* flex-start로 두면 긴 코드 줄이 본문 폭을 정해 화면 밖으로 넘친다 */
+    align-items: stretch;
   }
 
   .lesson-list {

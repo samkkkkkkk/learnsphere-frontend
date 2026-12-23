@@ -1,10 +1,17 @@
 import api, { getAuthToken, notifyUnauthorized } from './axios';
 
+/** 답변의 근거가 된 문서. 볼 수 있는 레슨과 연결되면 lesson_id/level이 채워진다. */
+export interface ChatSource {
+  title: string;
+  lesson_id: number | null;
+  level: '초급' | '중급' | '고급' | null;
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-  // 답변의 근거가 된 문서 제목 (assistant 메시지에만)
-  sources?: string[] | null;
+  // 답변의 근거가 된 문서 (assistant 메시지에만)
+  sources?: ChatSource[] | null;
 }
 
 export interface ChatSession {
@@ -17,7 +24,7 @@ export interface ChatSession {
 
 export interface ChatAnswer {
   answer: string;
-  sources: string[];
+  sources: ChatSource[];
 }
 
 // --- 세션 ---
@@ -133,7 +140,7 @@ export const streamMessage = async (
   const decoder = new TextDecoder();
   let buffer = '';
   let answer = '';
-  let sources: string[] = [];
+  let sources: ChatSource[] = [];
 
   const handleLine = (line: string) => {
     if (!line.startsWith('data: ')) return;

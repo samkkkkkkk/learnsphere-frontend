@@ -7,14 +7,16 @@ import type { LessonDetail, LessonIndex } from '../api/lessonApi';
 import Skeleton from '../components/ui/Skeleton';
 import Modal from '../components/ui/Modal';
 import Breadcrumb from '../components/ui/Breadcrumb';
-import Quiz, { getQuizProgress, QUIZ_PROGRESS_EVENT } from '../components/Quiz';
+import Quiz from '../components/Quiz';
+import { getQuizProgress, lessonIdOf, QUIZ_PROGRESS_EVENT } from '../components/quizProgress';
+import * as learningApi from '../api/learningApi';
+import { useAuth } from '../contexts/AuthContext';
 import './ReactLearnPage.css';
 
 // 학습 수준을 위한 타입 정의
 // MainPage의 과목 목록을 반영
 const topics = [
   { key: 'react', label: 'React', desc: '프론트엔드 라이브러리', available: true, hasLevels: true },
-  { key: 'UniTask', label: 'UniTask', desc: '비동기 프로그래밍', available: true, hasLevels: false },
   { key: 'python', label: 'Python', desc: '프로그래밍 언어', available: false, hasLevels: false },
 ];
 type Level = '초급' | '중급' | '고급';
@@ -24,6 +26,29 @@ type Level = '초급' | '중급' | '고급';
  */
 // 마지막 학습 위치 저장 키
 const LAST_LESSON_KEY = 'learnsphere.lastLesson';
+// 로컬 퀴즈 기록을 서버로 1회 업로드했는지 표시하는 마커
+const QUIZ_UPLOAD_MARKER = 'learnsphere.quiz.uploaded';
+
+/** localStorage의 퀴즈 기록을 서버 이관용 목록으로 모은다. */
+function collectLocalQuizRecords(): learningApi.LessonProgressItem[] {
+  const items: learningApi.LessonProgressItem[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith('learnsphere.quiz.lesson-')) continue;
+    const lessonId = lessonIdOf(key.replace('learnsphere.quiz.', ''));
+    if (lessonId === null) continue;
+    const progress = getQuizProgress(`lesson-${lessonId}`);
+    if (!progress) continue;
+    items.push({
+      lesson_id: lessonId,
+      done: progress.done,
+      correct: progress.correct,
+      total: progress.total,
+      completed: progress.completed,
+    });
+  }
+  return items;
+}
 
 function loadLastLesson(): { level: Level; lessonId: number } | null {
   try {
@@ -33,13 +58,23 @@ function loadLastLesson(): { level: Level; lessonId: number } | null {
   }
 }
 
+function saveLastLesson(level: Level, lessonId: number) {
+  localStorage.setItem(LAST_LESSON_KEY, JSON.stringify({ level, lessonId }));
+}
+
+/**
+ * 다른 화면이 이 페이지로 넘어올 때 실어 보내는 값.
+ * level: 로드맵에서 고른 레벨 / lessonId: 열어 달라는 레슨 (챗 출처 칩)
+ */
+type LearnLocationState = { level?: Level; lessonId?: number } | null;
+
 export default function ReactLearn() {
   const navigate = useNavigate();
   const location = useLocation();
   // 우선순위: 로드맵에서 넘어온 레벨 > 마지막 학습 위치 > 초급
   const lastLesson = loadLastLesson();
   const initialLevel =
-    (location.state as { level?: Level } | null)?.level ?? lastLesson?.level ?? '초급';
+    (location.state as LearnLocationState)?.level ?? lastLesson?.level ?? '초급';
   // 컴포넌트의 상태 관리
   const [selectedTopic, setSelectedTopic] = useState<string>('react');
   const [level, setLevel] = useState<Level>(initialLevel);
@@ -48,7 +83,21 @@ export default function ReactLearn() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [isLessonChatOpen, setIsLessonChatOpen] = useState(false);
+  // 튜터 패널을 연 레슨의 id (닫혀 있으면 null). 패널은 그 레슨에 묶여 있다.
+  const [lessonChatFor, setLessonChatFor] = useState<number | null>(null);
+  // 레슨이 바뀌면 — 목록 선택·이전/다음·레벨 변경 등 어느 경로든 — 패널을 닫는다.
+  // effect가 아니라 렌더 중에 맞춘다. effect로 닫으면 패널이 새 레슨으로 한 번
+  // 마운트되면서 그 레슨의 대화 세션을 쓸데없이 만든다.
+  if (lessonChatFor !== null && lessonChatFor !== selectedLesson?.id) {
+    setLessonChatFor(null);
+  }
+  const isLessonChatOpen = lessonChatFor !== null;
+  // 튜터가 열린 동안에는 본문 폭을 지키려고 레슨 목록을 접는다. 사용자가 다시 펼치면 true.
+  const [showListWithChat, setShowListWithChat] = useState(false);
+  const openLessonChat = (lessonId: number) => {
+    setShowListWithChat(false);
+    setLessonChatFor(lessonId);
+  };
   // 퀴즈 진도가 바뀌면 레슨 목록 완료 뱃지를 다시 그린다
   const [quizVersion, setQuizVersion] = useState(0);
 
@@ -57,6 +106,46 @@ export default function ReactLearn() {
     window.addEventListener(QUIZ_PROGRESS_EVENT, onQuizUpdate);
     return () => window.removeEventListener(QUIZ_PROGRESS_EVENT, onQuizUpdate);
   }, []);
+
+  const { user } = useAuth();
+  // 서버에 저장된 레슨별 완료 여부 — 다른 기기의 기록도 뱃지에 반영된다
+  const [serverCompleted, setServerCompleted] = useState<Record<number, boolean> | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setServerCompleted(null);
+      return;
+    }
+    let cancelled = false;
+    const load = async () => {
+      // 이 브라우저의 예전 퀴즈 기록을 1회만 서버로 올린다
+      try {
+        if (!localStorage.getItem(QUIZ_UPLOAD_MARKER)) {
+          const items = collectLocalQuizRecords();
+          if (items.length > 0) await learningApi.importLessonProgress(items);
+          localStorage.setItem(QUIZ_UPLOAD_MARKER, new Date().toISOString());
+        }
+      } catch {
+        // 업로드 실패 시 마커를 남기지 않는다 — 다음 방문에 재시도
+      }
+      try {
+        const list = await learningApi.fetchLessonProgress();
+        if (!cancelled) {
+          setServerCompleted(Object.fromEntries(
+            list.map(p => [p.lesson_id, p.completed])));
+        }
+      } catch {
+        // 서버 조회 실패 시 로컬 기록만으로 뱃지를 그린다
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [user]);
+
+  // 뱃지: 이 브라우저 기록(즉시 반영) 또는 서버 기록(다른 기기 포함)
+  const isLessonCompleted = (lessonId: number) =>
+    (getQuizProgress(`lesson-${lessonId}`)?.completed ?? false) ||
+    (serverCompleted?.[lessonId] ?? false);
 
   /**
    * 레슨 인덱스를 로드하는 함수
@@ -85,10 +174,7 @@ export default function ReactLearn() {
       const lesson = await fetchLessonDetail(lessonId);
       setSelectedLesson(lesson);
       // 마지막 학습 위치 저장 — 다음 방문 시 이어서 학습
-      localStorage.setItem(
-        LAST_LESSON_KEY,
-        JSON.stringify({ level: lesson.level, lessonId: lesson.id }),
-      );
+      saveLastLesson(lesson.level as Level, lesson.id);
     } catch (err) {
       setError('레슨 내용을 불러오는데 실패했습니다.');
       console.error('레슨 상세 로드 실패:', err);
@@ -111,11 +197,6 @@ export default function ReactLearn() {
    */
   const handleTopicChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newTopic = e.target.value;
-    // UniTask는 전용 LMS 화면으로 이동 (URL 공유·뒤로가기 가능)
-    if (newTopic === 'UniTask') {
-      navigate('/lms');
-      return;
-    }
     setSelectedTopic(newTopic);
     setSelectedLesson(null);
     setLessonIndex(null);
@@ -141,6 +222,28 @@ export default function ReactLearn() {
       loadLessonDetail(firstLesson.id);
     }
   };
+
+  /**
+   * 특정 레슨을 열어 달라는 요청 처리 (예: 챗 답변의 출처 칩)
+   *
+   * 직접 불러오지 않고 '마지막 학습 위치'로 기록한 뒤 선택을 비운다. 그러면 아래
+   * 자동 로드 effect가 그 레슨을 이어서 연다 — 레슨 인덱스가 아직 없는 첫 방문과
+   * 이미 다른 레슨을 보고 있는 경우 모두 같은 경로로 처리되어 로드가 경합하지 않는다.
+   */
+  useEffect(() => {
+    const requested = location.state as LearnLocationState;
+    if (requested?.lessonId == null || !requested.level) return;
+
+    // 요청은 한 번만 쓴다 — 새로고침·뒤로가기 때 다시 이 레슨으로 끌려가지 않도록
+    navigate(location.pathname, { replace: true, state: { level: requested.level } });
+
+    if (selectedLesson?.id === requested.lessonId) return;
+    saveLastLesson(requested.level, requested.lessonId);
+    setLevel(requested.level);
+    setSelectedLesson(null);
+    // 같은 경로로 다시 이동해도 key는 바뀐다. 요청마다 한 번씩만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   /**
    * 컴포넌트 마운트 시 레슨 인덱스 로드
@@ -225,9 +328,13 @@ export default function ReactLearn() {
 
         {error && <div className="react-learn-error-message">{error}</div>}
 
-        <div className="react-learn-content">
+        <div
+          className={`react-learn-content${
+            isLessonChatOpen ? ' react-learn-content--tutor-open' : ''
+          }${showListWithChat ? ' react-learn-content--list-shown' : ''}`}
+        >
           {/* 레슨 목록 */}
-          <div className="lesson-list">
+          <div className="lesson-list" id="lesson-list">
             <h3>{level} 레벨 레슨 목록</h3>
             {isLoading ? (
               <div className="lesson-grid" aria-busy="true">
@@ -246,7 +353,7 @@ export default function ReactLearn() {
                   >
                     <div className="lesson-number">{lesson.number}</div>
                     <div className="lesson-title">{lesson.title}</div>
-                    {getQuizProgress(`lesson-${lesson.id}`)?.completed && (
+                    {isLessonCompleted(lesson.id) && (
                       <span className="lesson-done" title="퀴즈 완료" role="img" aria-label="퀴즈 완료">✓</span>
                     )}
                   </button>
@@ -274,10 +381,20 @@ export default function ReactLearn() {
               <h2>{selectedLesson.title}</h2>
               <div className="lesson-level">레벨: {selectedLesson.level}</div>
 
-              {!isLessonChatOpen && (
+              {isLessonChatOpen ? (
+                <button
+                  type="button"
+                  className="lesson-list-toggle"
+                  aria-expanded={showListWithChat}
+                  aria-controls="lesson-list"
+                  onClick={() => setShowListWithChat(prev => !prev)}
+                >
+                  ☰ {showListWithChat ? '레슨 목록 접기' : '레슨 목록 보기'}
+                </button>
+              ) : (
                 <button
                   className="lesson-chat-open-button"
-                  onClick={() => setIsLessonChatOpen(true)}
+                  onClick={() => openLessonChat(selectedLesson.id)}
                 >
                   💬 이 레슨에 대해 질문하기
                 </button>
@@ -297,7 +414,7 @@ export default function ReactLearn() {
                   <h3>코드 예시</h3>
                   {selectedLesson.code_examples.map((example, index) => (
                     <div key={index} className="code-example">
-                      <h4>{example.description}</h4>
+                      <h4><MarkdownRenderer inline>{example.description}</MarkdownRenderer></h4>
                       <MarkdownRenderer>{example.code}</MarkdownRenderer>
                     </div>
                   ))}
@@ -348,7 +465,7 @@ export default function ReactLearn() {
                 key={selectedLesson.id}
                 lessonId={selectedLesson.id}
                 lessonTitle={selectedLesson.title}
-                onClose={() => setIsLessonChatOpen(false)}
+                onClose={() => setLessonChatFor(null)}
               />
             )}
             </div>
@@ -376,7 +493,7 @@ export default function ReactLearn() {
                     <h3>코드 예시</h3>
                     {selectedLesson.code_examples.map((example, index) => (
                       <div key={index} className="code-example">
-                        <h4>{example.description}</h4>
+                        <h4><MarkdownRenderer inline>{example.description}</MarkdownRenderer></h4>
                         <MarkdownRenderer>{example.code}</MarkdownRenderer>
                       </div>
                     ))}

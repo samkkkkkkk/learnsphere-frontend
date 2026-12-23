@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import type { ChatMessage } from '../../api/chatApi';
 import MarkdownRenderer from '../MarkdownRenderer';
 import Spinner from '../ui/Spinner';
@@ -37,7 +38,6 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   onSuggestion,
 }) => {
   const listRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   // 사용자가 위로 스크롤해 과거 대화를 읽는 중에는 자동 스크롤을 멈춘다
   const stickToBottomRef = useRef(true);
 
@@ -48,9 +48,15 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   };
 
   useEffect(() => {
-    if (stickToBottomRef.current) {
-      // 토큰마다 부드러운 스크롤을 걸면 따라가지 못하고 흔들린다
-      endRef.current?.scrollIntoView({ behavior: streamingAnswer ? 'auto' : 'smooth' });
+    const el = listRef.current;
+    if (el && stickToBottomRef.current) {
+      // 대화 목록만 움직인다. scrollIntoView는 바깥 페이지까지 함께 스크롤해
+      // 읽고 있던 레슨 위치를 밀어낸다.
+      el.scrollTo({
+        top: el.scrollHeight,
+        // 토큰마다 부드러운 스크롤을 걸면 따라가지 못하고 흔들린다
+        behavior: streamingAnswer ? 'auto' : 'smooth',
+      });
     }
   }, [messages, isSending, streamingAnswer]);
 
@@ -98,11 +104,24 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           {message.sources && message.sources.length > 0 && (
             <div className="chat-message__sources">
               <span className="chat-message__sources-label">참고 문서</span>
-              {message.sources.map(source => (
-                <span key={source} className="chat-message__source">
-                  {source}
-                </span>
-              ))}
+              {message.sources.map(source =>
+                source.lesson_id !== null && source.level !== null ? (
+                  <Link
+                    key={source.title}
+                    to="/react-learn"
+                    state={{ level: source.level, lessonId: source.lesson_id }}
+                    className="chat-message__source chat-message__source--link"
+                    title={`${source.level} 레슨으로 이동`}
+                  >
+                    <span className="chat-message__source-level">{source.level}</span>
+                    {source.title}
+                  </Link>
+                ) : (
+                  <span key={source.title} className="chat-message__source">
+                    {source.title}
+                  </span>
+                ),
+              )}
             </div>
           )}
         </div>
@@ -127,8 +146,6 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           다시 시도
         </button>
       )}
-
-      <div ref={endRef} />
     </div>
   );
 };
