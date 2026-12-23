@@ -14,7 +14,6 @@ import ChatWidget from './components/chat/ChatWidget';
 const MainPage = lazy(() => import('./pages/MainPage'));
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage'));
 const ReactLearnPage = lazy(() => import('./pages/ReactLearnPage'));
-const LMSPage = lazy(() => import('./pages/LMSPage'));
 const LearningManagerPage = lazy(() => import('./pages/LearningManagerPage'));
 const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 const WireframePage = lazy(() => import('./pages/WireframePage'));
@@ -37,7 +36,6 @@ function App() {
               <Route path="/roadmap" element={<RoadmapPage />} />
               <Route path="/learning-manager" element={<LearningManagerPage />} />
               <Route path="/react-learn" element={<ReactLearnPage />} />
-              <Route path="/lms" element={<LMSPage />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path='/wireframe' element={<WireframePage />} />
               <Route path="/login" element={<LoginPage />} />

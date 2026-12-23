@@ -17,7 +17,6 @@ import './ReactLearnPage.css';
 // MainPage의 과목 목록을 반영
 const topics = [
   { key: 'react', label: 'React', desc: '프론트엔드 라이브러리', available: true, hasLevels: true },
-  { key: 'UniTask', label: 'UniTask', desc: '비동기 프로그래밍', available: true, hasLevels: false },
   { key: 'python', label: 'Python', desc: '프로그래밍 언어', available: false, hasLevels: false },
 ];
 type Level = '초급' | '중급' | '고급';
@@ -198,11 +197,6 @@ export default function ReactLearn() {
    */
   const handleTopicChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newTopic = e.target.value;
-    // UniTask는 전용 LMS 화면으로 이동 (URL 공유·뒤로가기 가능)
-    if (newTopic === 'UniTask') {
-      navigate('/lms');
-      return;
-    }
     setSelectedTopic(newTopic);
     setSelectedLesson(null);
     setLessonIndex(null);
