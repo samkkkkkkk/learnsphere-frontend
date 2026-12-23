@@ -1,7 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
    LearnSphere Design Tokens — 시안 B "다크 개발자 무드"
    에디터 다크 베이스 + 앰버 포인트 + 신택스 보조색
-   기준 시안: docs/design-drafts/draft-b-dark-dev.html
 
    공통 브레이크포인트 (미디어쿼리는 var 사용 불가 — 아래 값으로 통일)
    - 모바일:   max-width: 640px
@@ -114,7 +113,7 @@
    라이트 테마 — <html data-theme="light">일 때 색 토큰만 교체.
    기본은 다크(브랜드 무드), 토글 시 localStorage(learnsphere.theme)에 저장.
    코드 블록(--color-code-bg)은 라이트에서도 다크를 유지한다(에디터 무드).
-   전 조합 AA 4.5:1 검증 완료 — docs/contrast-audit.md 참조.
+   전 조합 AA 4.5:1 검증 완료.
    ───────────────────────────────────────────────────────── */
 :root[data-theme='light'] {
   --color-bg: #f5f6f9;
