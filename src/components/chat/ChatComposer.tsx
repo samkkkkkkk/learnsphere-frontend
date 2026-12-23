@@ -18,9 +18,15 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   const [input, setInput] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // 세션을 준비하는 동안에는 입력창이 비활성이라 포커스를 받지 못한다.
+  // 처음 활성화되는 순간에 한 번만 포커스한다 — 답변이 끝날 때마다 포커스를 가져오면
+  // 레슨을 읽던 사용자를 방해한다.
+  const focusedRef = useRef(false);
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
+    if (!autoFocus || disabled || focusedRef.current) return;
+    focusedRef.current = true;
+    inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus, disabled]);
 
   const submit = () => {
     if (!input.trim() || disabled) return;
