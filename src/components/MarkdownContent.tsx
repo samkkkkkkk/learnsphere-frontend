@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrow } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup';
@@ -32,6 +33,8 @@ SyntaxHighlighter.registerLanguage('json', json);
 
 interface MarkdownContentProps {
   children: string;
+  /** 제목이나 문장 안에 넣을 때 true. 문단을 <p> 대신 <span>으로 그린다. */
+  inline?: boolean;
 }
 
 // react-markdown이 code 렌더러에 넘기는 props. className으로 언어를 구분한다.
@@ -78,10 +81,16 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
  * MarkdownRenderer(파사드)가 이 컴포넌트를 lazy 로드한다.
  * 직접 임포트하지 말고 MarkdownRenderer를 사용할 것.
  */
-const MarkdownContent: React.FC<MarkdownContentProps> = ({ children }) => (
+const MarkdownContent: React.FC<MarkdownContentProps> = ({ children, inline = false }) => (
   <ReactMarkdown
-    remarkPlugins={[remarkGfm]}
+    // remarkCjkFriendly: `**용어(term)**를`처럼 괄호 뒤에 조사가 붙어도 굵게 처리한다
+    remarkPlugins={[remarkGfm, remarkCjkFriendly]}
     components={{
+      ...(inline && {
+        p: ({ children }: React.ComponentPropsWithoutRef<'p'>) => (
+          <span className="md-inline-p">{children}</span>
+        ),
+      }),
       code({ className, children, ...props }: CodeProps) {
         const match = /language-(\w+)/.exec(className || '');
         const isInline = !match;

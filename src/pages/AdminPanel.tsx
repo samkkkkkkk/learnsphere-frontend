@@ -437,7 +437,7 @@ export default function AdminPanel() {
               <strong>백엔드 서버:</strong> FastAPI (Python)
             </div>
             <div className="info-item">
-              <strong>AI 서비스:</strong> OpenAI GPT-4
+              <strong>AI 서비스:</strong> Google Gemini 3.1 Flash-Lite
             </div>
             <div className="info-item">
               <strong>벡터 DB:</strong> Qdrant

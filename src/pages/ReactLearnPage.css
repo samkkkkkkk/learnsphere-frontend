@@ -396,6 +396,8 @@
 
   .react-learn-content {
     flex-direction: column;
+    /* flex-start로 두면 긴 코드 줄이 본문 폭을 정해 화면 밖으로 넘친다 */
+    align-items: stretch;
   }
 
   .lesson-list {

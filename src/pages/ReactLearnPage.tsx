@@ -420,7 +420,7 @@ export default function ReactLearn() {
                   <h3>코드 예시</h3>
                   {selectedLesson.code_examples.map((example, index) => (
                     <div key={index} className="code-example">
-                      <h4>{example.description}</h4>
+                      <h4><MarkdownRenderer inline>{example.description}</MarkdownRenderer></h4>
                       <MarkdownRenderer>{example.code}</MarkdownRenderer>
                     </div>
                   ))}
@@ -499,7 +499,7 @@ export default function ReactLearn() {
                     <h3>코드 예시</h3>
                     {selectedLesson.code_examples.map((example, index) => (
                       <div key={index} className="code-example">
-                        <h4>{example.description}</h4>
+                        <h4><MarkdownRenderer inline>{example.description}</MarkdownRenderer></h4>
                         <MarkdownRenderer>{example.code}</MarkdownRenderer>
                       </div>
                     ))}

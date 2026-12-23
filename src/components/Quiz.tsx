@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import * as learningApi from '../api/learningApi';
 import type { Quiz as QuizItem } from '../api/lessonApi';
 import { getAuthToken } from '../api/axios';
+import MarkdownRenderer from './MarkdownRenderer';
 import {
   lessonIdOf, QUIZ_PROGRESS_EVENT, storageKeyOf,
   type Grade, type StoredResult,
@@ -118,7 +119,9 @@ export default function Quiz({ quizzes, storageKey }: QuizProps) {
           <div key={index} className="quiz-item">
             <div className="quiz-question">
               <span className="quiz-number">{index + 1}.</span>
-              <span className="quiz-text">{quiz.question}</span>
+              <span className="quiz-text">
+                <MarkdownRenderer inline>{quiz.question}</MarkdownRenderer>
+              </span>
               {!isRevealed && (
                 <button
                   type="button"
@@ -138,10 +141,11 @@ export default function Quiz({ quizzes, storageKey }: QuizProps) {
 
             {isRevealed && (
               <div className="quiz-answer">
-                <strong>정답:</strong> {quiz.answer}
+                <strong>정답:</strong> <MarkdownRenderer inline>{quiz.answer}</MarkdownRenderer>
                 {quiz.explanation && (
                   <div className="quiz-explanation">
-                    <strong>해설:</strong> {quiz.explanation}
+                    <strong>해설:</strong>{' '}
+                    <MarkdownRenderer inline>{quiz.explanation}</MarkdownRenderer>
                   </div>
                 )}
                 {grades[index] === null && (

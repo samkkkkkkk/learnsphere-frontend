@@ -273,7 +273,8 @@
   border-radius: var(--r-sm);
 }
 
-.chat-message--assistant :not(pre) > code {
+/* 코드 블록 안의 code는 부모가 pre가 아니라 div라서 언어 클래스로 구분해 뺀다 */
+.chat-message--assistant :not(pre) > code:not([class*='language-']) {
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--color-code-inline-bg);
