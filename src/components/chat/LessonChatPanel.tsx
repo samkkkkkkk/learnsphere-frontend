@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChatWidget } from '../../contexts/ChatWidgetContext';
 import * as chatApi from '../../api/chatApi';
 import { useChatConversation } from './useChatConversation';
 import ChatMessages from './ChatMessages';
@@ -19,6 +20,9 @@ interface LessonChatPanelProps {
  *
  * 세션이 레슨에 묶이므로, 이 대화의 모든 질문은 해당 레슨 본문을
  * 우선 근거로 삼는다. 같은 레슨에 기존 대화가 있으면 이어간다.
+ *
+ * 화면 폭에 따라 본문 옆(넓은 화면) · 오른쪽 서랍(900px 이하) ·
+ * 전체 화면(모바일)으로 놓인다. 배치는 LessonChatPanel.css가 정한다.
  */
 const LessonChatPanel: React.FC<LessonChatPanelProps> = ({
   lessonId,
@@ -26,10 +30,24 @@ const LessonChatPanel: React.FC<LessonChatPanelProps> = ({
   onClose,
 }) => {
   const { user } = useAuth();
+  const { setLessonTutorOpen } = useChatWidget();
+  const panelRef = useRef<HTMLElement>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const { messages, isSending, isLoading, error, streamingAnswer, send, retry, canRetry } =
     useChatConversation(sessionId);
+
+  // 패널이 떠 있는 동안 전역 챗 버튼·창을 숨긴다 (챗이 두 개 겹치지 않도록)
+  useEffect(() => {
+    setLessonTutorOpen(true);
+    return () => setLessonTutorOpen(false);
+  }, [setLessonTutorOpen]);
+
+  // 페이지 맨 위에서 열면 패널 아래쪽(입력창)이 화면 밖에 놓인다. 보이는 만큼만 움직이고,
+  // 이미 다 보이면 움직이지 않는다.
+  useEffect(() => {
+    panelRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   // 이 레슨의 기존 대화를 찾고, 없으면 새로 만든다
   useEffect(() => {
@@ -56,7 +74,7 @@ const LessonChatPanel: React.FC<LessonChatPanelProps> = ({
   }, [lessonId, user]);
 
   return (
-    <aside className="lesson-chat-panel">
+    <aside ref={panelRef} className="lesson-chat-panel" aria-label="레슨 튜터">
       <div className="chat-panel__header">
         <span className="lesson-chat-panel__title" title={lessonTitle}>
           {lessonTitle} 질문

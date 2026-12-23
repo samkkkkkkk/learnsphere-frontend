@@ -93,6 +93,12 @@ export default function ReactLearn() {
     setLessonChatFor(null);
   }
   const isLessonChatOpen = lessonChatFor !== null;
+  // 튜터가 열린 동안에는 본문 폭을 지키려고 레슨 목록을 접는다. 사용자가 다시 펼치면 true.
+  const [showListWithChat, setShowListWithChat] = useState(false);
+  const openLessonChat = (lessonId: number) => {
+    setShowListWithChat(false);
+    setLessonChatFor(lessonId);
+  };
   // 퀴즈 진도가 바뀌면 레슨 목록 완료 뱃지를 다시 그린다
   const [quizVersion, setQuizVersion] = useState(0);
 
@@ -328,9 +334,13 @@ export default function ReactLearn() {
 
         {error && <div className="react-learn-error-message">{error}</div>}
 
-        <div className="react-learn-content">
+        <div
+          className={`react-learn-content${
+            isLessonChatOpen ? ' react-learn-content--tutor-open' : ''
+          }${showListWithChat ? ' react-learn-content--list-shown' : ''}`}
+        >
           {/* 레슨 목록 */}
-          <div className="lesson-list">
+          <div className="lesson-list" id="lesson-list">
             <h3>{level} 레벨 레슨 목록</h3>
             {isLoading ? (
               <div className="lesson-grid" aria-busy="true">
@@ -377,10 +387,20 @@ export default function ReactLearn() {
               <h2>{selectedLesson.title}</h2>
               <div className="lesson-level">레벨: {selectedLesson.level}</div>
 
-              {!isLessonChatOpen && (
+              {isLessonChatOpen ? (
+                <button
+                  type="button"
+                  className="lesson-list-toggle"
+                  aria-expanded={showListWithChat}
+                  aria-controls="lesson-list"
+                  onClick={() => setShowListWithChat(prev => !prev)}
+                >
+                  ☰ {showListWithChat ? '레슨 목록 접기' : '레슨 목록 보기'}
+                </button>
+              ) : (
                 <button
                   className="lesson-chat-open-button"
-                  onClick={() => setLessonChatFor(selectedLesson.id)}
+                  onClick={() => openLessonChat(selectedLesson.id)}
                 >
                   💬 이 레슨에 대해 질문하기
                 </button>

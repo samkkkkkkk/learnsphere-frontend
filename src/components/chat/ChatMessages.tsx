@@ -38,7 +38,6 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   onSuggestion,
 }) => {
   const listRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   // 사용자가 위로 스크롤해 과거 대화를 읽는 중에는 자동 스크롤을 멈춘다
   const stickToBottomRef = useRef(true);
 
@@ -49,9 +48,15 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   };
 
   useEffect(() => {
-    if (stickToBottomRef.current) {
-      // 토큰마다 부드러운 스크롤을 걸면 따라가지 못하고 흔들린다
-      endRef.current?.scrollIntoView({ behavior: streamingAnswer ? 'auto' : 'smooth' });
+    const el = listRef.current;
+    if (el && stickToBottomRef.current) {
+      // 대화 목록만 움직인다. scrollIntoView는 바깥 페이지까지 함께 스크롤해
+      // 읽고 있던 레슨 위치를 밀어낸다.
+      el.scrollTo({
+        top: el.scrollHeight,
+        // 토큰마다 부드러운 스크롤을 걸면 따라가지 못하고 흔들린다
+        behavior: streamingAnswer ? 'auto' : 'smooth',
+      });
     }
   }, [messages, isSending, streamingAnswer]);
 
@@ -141,8 +146,6 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           다시 시도
         </button>
       )}
-
-      <div ref={endRef} />
     </div>
   );
 };
