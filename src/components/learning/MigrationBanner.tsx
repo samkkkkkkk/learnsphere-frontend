@@ -2,6 +2,7 @@
 // 업로드가 성공한 경우에만 로컬 키를 지운다 — 실패 시 데이터가 보존된다.
 import { useState } from 'react';
 import * as learningApi from '../../api/learningApi';
+import { DESCRIPTION_MAX_LENGTH } from '../../constants/limits';
 import ConfirmModal from '../ui/ConfirmModal';
 import { useToast } from '../ui/ToastContext';
 import { CATEGORY_MAP } from './useLearningData';
@@ -69,7 +70,7 @@ export default function MigrationBanner({ onImported }: Props) {
           title: String(g.title || '').slice(0, 255) || '이름 없는 목표',
           category: g.category in CATEGORY_MAP ? g.category : 'other',
           deadline: g.deadline,
-          description: g.description ?? null,
+          description: g.description?.slice(0, DESCRIPTION_MAX_LENGTH) ?? null,
           daily_study_time: clamp(Number(g.dailyStudyTime) || 60, 15, 480),
         })),
         schedules.slice(0, 500).map((s) => ({
