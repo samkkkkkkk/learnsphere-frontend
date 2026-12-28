@@ -8,7 +8,9 @@ import Skeleton from '../components/ui/Skeleton';
 import Modal from '../components/ui/Modal';
 import Breadcrumb from '../components/ui/Breadcrumb';
 import Quiz from '../components/Quiz';
-import { getQuizProgress, lessonIdOf, QUIZ_PROGRESS_EVENT } from '../components/quizProgress';
+import {
+  getQuizProgress, listGuestQuizLessonIds, moveGuestQuiz, QUIZ_PROGRESS_EVENT, removeGuestQuiz,
+} from '../components/quizProgress';
 import * as learningApi from '../api/learningApi';
 import { useAuth } from '../contexts/AuthContext';
 import './ReactLearnPage.css';
@@ -26,28 +28,46 @@ type Level = '초급' | '중급' | '고급';
  */
 // 마지막 학습 위치 저장 키
 const LAST_LESSON_KEY = 'learnsphere.lastLesson';
-// 로컬 퀴즈 기록을 서버로 1회 업로드했는지 표시하는 마커
-const QUIZ_UPLOAD_MARKER = 'learnsphere.quiz.uploaded';
+// 퀴즈 기록을 계정별로 나누기 전 버전이 남긴 표시. 있으면 키에 계정이 없는 기록이
+// 누구 것인지 알 수 없다 (로그인한 사용자의 기록도 같은 키에 저장했다).
+const LEGACY_QUIZ_MARKER = 'learnsphere.quiz.uploaded';
 
-/** localStorage의 퀴즈 기록을 서버 이관용 목록으로 모은다. */
-function collectLocalQuizRecords(): learningApi.LessonProgressItem[] {
-  const items: learningApi.LessonProgressItem[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith('learnsphere.quiz.lesson-')) continue;
-    const lessonId = lessonIdOf(key.replace('learnsphere.quiz.', ''));
-    if (lessonId === null) continue;
+/**
+ * 로그인하지 않고 푼 퀴즈 기록을 이 계정으로 옮긴다. 서버에 올린 기록이 있으면 true.
+ *
+ * 서버에 올린 뒤에만 로컬 기록을 옮긴다. 실패하면 그대로 남아 다음 방문에 다시 시도한다.
+ */
+async function claimGuestQuizzes(
+  userId: number,
+  serverItems: learningApi.LessonProgressItem[],
+): Promise<boolean> {
+  const isLegacy = localStorage.getItem(LEGACY_QUIZ_MARKER) !== null;
+  const mine: learningApi.LessonProgressItem[] = [];
+  const worse: number[] = [];
+
+  for (const lessonId of listGuestQuizLessonIds()) {
     const progress = getQuizProgress(`lesson-${lessonId}`);
     if (!progress) continue;
-    items.push({
-      lesson_id: lessonId,
-      done: progress.done,
-      correct: progress.correct,
-      total: progress.total,
-      completed: progress.completed,
-    });
+    const saved = serverItems.find(item => item.lesson_id === lessonId);
+    if (isLegacy) {
+      // 서버에 있는 이 계정의 기록과 같을 때만 이 계정의 것으로 본다
+      if (saved && saved.done === progress.done && saved.correct === progress.correct
+        && saved.total === progress.total) {
+        moveGuestQuiz(lessonId, userId);
+      }
+    } else if (saved && saved.done > progress.done) {
+      worse.push(lessonId); // 계정에 더 많이 푼 기록이 있다
+    } else {
+      mine.push({ lesson_id: lessonId, ...progress });
+    }
   }
-  return items;
+
+  if (mine.length > 0) await learningApi.importLessonProgress(mine);
+  mine.forEach(item => moveGuestQuiz(item.lesson_id, userId));
+  worse.forEach(removeGuestQuiz);
+  if (listGuestQuizLessonIds().length === 0) localStorage.removeItem(LEGACY_QUIZ_MARKER);
+  window.dispatchEvent(new CustomEvent(QUIZ_PROGRESS_EVENT));
+  return mine.length > 0;
 }
 
 function loadLastLesson(): { level: Level; lessonId: number } | null {
@@ -118,18 +138,12 @@ export default function ReactLearn() {
     }
     let cancelled = false;
     const load = async () => {
-      // 이 브라우저의 예전 퀴즈 기록을 1회만 서버로 올린다
       try {
-        if (!localStorage.getItem(QUIZ_UPLOAD_MARKER)) {
-          const items = collectLocalQuizRecords();
-          if (items.length > 0) await learningApi.importLessonProgress(items);
-          localStorage.setItem(QUIZ_UPLOAD_MARKER, new Date().toISOString());
+        let list = await learningApi.fetchLessonProgress();
+        if (cancelled) return;
+        if (await claimGuestQuizzes(user.id, list)) {
+          list = await learningApi.fetchLessonProgress();
         }
-      } catch {
-        // 업로드 실패 시 마커를 남기지 않는다 — 다음 방문에 재시도
-      }
-      try {
-        const list = await learningApi.fetchLessonProgress();
         if (!cancelled) {
           setServerCompleted(Object.fromEntries(
             list.map(p => [p.lesson_id, p.completed])));
@@ -144,7 +158,7 @@ export default function ReactLearn() {
 
   // 뱃지: 이 브라우저 기록(즉시 반영) 또는 서버 기록(다른 기기 포함)
   const isLessonCompleted = (lessonId: number) =>
-    (getQuizProgress(`lesson-${lessonId}`)?.completed ?? false) ||
+    (getQuizProgress(`lesson-${lessonId}`, user?.id)?.completed ?? false) ||
     (serverCompleted?.[lessonId] ?? false);
 
   /**
