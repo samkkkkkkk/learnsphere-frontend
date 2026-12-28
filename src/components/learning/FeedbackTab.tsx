@@ -1,6 +1,7 @@
 // AI피드백 탭 — 서버 LLM 피드백을 마크다운으로 렌더 (목업 제거)
 import { useState } from 'react';
 import * as learningApi from '../../api/learningApi';
+import { limitMessage } from '../../api/limitError';
 import MarkdownRenderer from '../MarkdownRenderer';
 
 export default function FeedbackTab() {
@@ -14,8 +15,8 @@ export default function FeedbackTab() {
     setFeedbackError(null);
     try {
       setFeedbackResult(await learningApi.requestFeedback(type));
-    } catch {
-      setFeedbackError('피드백을 받지 못했습니다. 잠시 후 다시 시도해주세요.');
+    } catch (err) {
+      setFeedbackError(limitMessage(err) ?? '피드백을 받지 못했습니다. 잠시 후 다시 시도해주세요.');
     } finally {
       setFeedbackLoading(false);
     }
