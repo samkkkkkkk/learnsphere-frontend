@@ -65,7 +65,7 @@ npm run preview   # 빌드 결과물 미리보기
 
 # Docker로 개발 서버 실행. 컨테이너에서는 프록시가 호스트의 백엔드에 닿지 않아 주소를 지정합니다.
 docker build -t learnsphere-frontend .
-docker run -p 5173:5173 -e VITE_API_BASE_URL=http://localhost:8000 learnsphere-frontend
+docker run -p 127.0.0.1:5173:5173 -e VITE_API_BASE_URL=http://localhost:8000 learnsphere-frontend
 ```
 
 </details>
