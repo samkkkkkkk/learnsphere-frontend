@@ -4,6 +4,7 @@ import { useState } from 'react';
 import * as learningApi from '../../api/learningApi';
 import ConfirmModal from '../ui/ConfirmModal';
 import { useToast } from '../ui/ToastContext';
+import { CATEGORY_MAP } from './useLearningData';
 
 const LOCAL_KEYS = ['goals', 'schedules'] as const;
 
@@ -66,7 +67,7 @@ export default function MigrationBanner({ onImported }: Props) {
         goals.slice(0, 500).map((g) => ({
           local_id: g.id,
           title: String(g.title || '').slice(0, 255) || '이름 없는 목표',
-          category: String(g.category || 'other').slice(0, 20),
+          category: g.category in CATEGORY_MAP ? g.category : 'other',
           deadline: g.deadline,
           description: g.description ?? null,
           daily_study_time: clamp(Number(g.dailyStudyTime) || 60, 15, 480),
