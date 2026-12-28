@@ -345,7 +345,7 @@ export default function AdminPanel() {
                 </tbody>
               </table>
               {selectedGeneration && (
-                <div style={{ marginTop: 12, background: '#f8f9fa', borderRadius: 8, padding: '0.8rem' }}>
+                <div style={{ marginTop: 12, background: 'var(--color-raise)', borderRadius: 8, padding: '0.8rem' }}>
                   <strong>generation {selectedGeneration.id} 실패 토픽 ({selectedGeneration.failed_topics.length})</strong>
                   {selectedGeneration.failed_topics.length === 0 ? (
                     <div>실패한 토픽이 없습니다.</div>
@@ -390,7 +390,7 @@ export default function AdminPanel() {
           {isVersionsLoading ? (
             <div>로딩 중...</div>
           ) : versions.length > 0 && (
-            <div className="backup-list" style={{ maxHeight: 300, overflowY: 'auto', background: '#f8f9fa', borderRadius: 8, padding: '1rem' }}>
+            <div className="backup-list" style={{ maxHeight: 300, overflowY: 'auto', background: 'var(--color-raise)', borderRadius: 8, padding: '1rem' }}>
               <table style={{ width: '100%', fontSize: '0.95rem' }}>
                 <thead>
                   <tr>

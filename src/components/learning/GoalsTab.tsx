@@ -24,6 +24,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
   const [goalForm, setGoalForm] = useState<GoalFormType>({ ...EMPTY_FORM, deadline: getTodayStr() });
   const [editingGoalId, setEditingGoalId] = useState<null | number>(null);
   const [deletingGoalId, setDeletingGoalId] = useState<null | number>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [goalMessage, setGoalMessage] = useState<{text: string, type: string} | null>(null);
 
   const handleGoalFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -38,14 +39,17 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
   const handleGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!goalForm.title || !goalForm.category || !goalForm.deadline) return;
-    if (editingGoalId) {
-      if (!(await updateGoal(editingGoalId, goalForm))) return;
-      setGoalMessage({ text: '목표가 수정되었습니다!', type: 'success' });
-      setEditingGoalId(null);
-    } else {
-      if (!(await addGoal(goalForm))) return;
-      setGoalMessage({ text: '목표가 성공적으로 추가되었습니다!', type: 'success' });
-    }
+    setIsSaving(true);
+    const saved = editingGoalId
+      ? await updateGoal(editingGoalId, goalForm)
+      : await addGoal(goalForm);
+    setIsSaving(false);
+    if (!saved) return;
+    setGoalMessage({
+      text: editingGoalId ? '목표가 수정되었습니다!' : '목표가 성공적으로 추가되었습니다!',
+      type: 'success',
+    });
+    setEditingGoalId(null);
     setGoalForm({ ...EMPTY_FORM, deadline: getTodayStr() });
   };
 
@@ -94,7 +98,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
             </div>
             <div className="form-group">
               <label htmlFor="deadline">목표 완료일</label>
-              <input type="date" id="deadline" value={goalForm.deadline ?? getTodayStr()} min={getTodayStr()} onChange={handleGoalFormChange} required />
+              <input type="date" id="deadline" value={goalForm.deadline ?? getTodayStr()} min={editingGoalId ? undefined : getTodayStr()} onChange={handleGoalFormChange} required />
             </div>
           </div>
           <div className="form-group">
@@ -116,7 +120,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
               </select>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-primary" disabled={isSaving}>
             <i className="fas fa-plus"></i> {editingGoalId ? '목표 수정' : '목표 추가'}
           </button>
         </form>

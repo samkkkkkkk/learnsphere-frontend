@@ -30,13 +30,8 @@ export default function ScheduleTab({
     return schedules.filter((s) => s.date === dateString);
   }
 
-  const handleModalSubmit = (form: ScheduleFormType) => {
-    if (editingSchedule) {
-      void updateScheduleItem(editingSchedule.id, form);
-    } else {
-      void addSchedule(form);
-    }
-  };
+  const handleModalSubmit = (form: ScheduleFormType) =>
+    editingSchedule ? updateScheduleItem(editingSchedule.id, form) : addSchedule(form);
 
   const handleModalClose = () => {
     setScheduleModalOpen(false);
