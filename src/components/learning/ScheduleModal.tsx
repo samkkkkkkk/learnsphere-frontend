@@ -9,7 +9,8 @@ type Props = {
   /** 지정 시 수정 모드 — 폼이 해당 일정으로 채워진다 */
   editing?: Schedule | null;
   onClose: () => void;
-  onSubmit: (form: ScheduleFormType) => void;
+  /** 저장에 성공하면 true. 실패하면 모달을 닫지 않는다. */
+  onSubmit: (form: ScheduleFormType) => Promise<boolean>;
 };
 
 const EMPTY_FORM: ScheduleFormType = {
@@ -22,6 +23,7 @@ const EMPTY_FORM: ScheduleFormType = {
 
 export default function ScheduleModal({ open, goals, editing, onClose, onSubmit }: Props) {
   const [scheduleForm, setScheduleForm] = useState<ScheduleFormType>({ ...EMPTY_FORM, date: getTodayStr() });
+  const [isSaving, setIsSaving] = useState(false);
   const scheduleFormRef = useRef<HTMLFormElement>(null);
 
   // 수정 대상이 바뀌면 폼을 그 일정으로 채운다
@@ -56,10 +58,12 @@ export default function ScheduleModal({ open, goals, editing, onClose, onSubmit 
     });
   };
 
-  const handleScheduleSubmit = (e: React.FormEvent) => {
+  const handleScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(scheduleForm);
-    handleClose();
+    setIsSaving(true);
+    const saved = await onSubmit(scheduleForm);
+    setIsSaving(false);
+    if (saved) handleClose(); // 실패하면 입력한 내용을 남겨 다시 저장할 수 있게 한다
   };
 
   return (
@@ -67,7 +71,7 @@ export default function ScheduleModal({ open, goals, editing, onClose, onSubmit 
       <div className="modal-content">
         <div className="modal-header">
           <h3>{editing ? '학습 일정 수정' : '학습 일정 추가'}</h3>
-          <button className="modal-close" onClick={handleClose}>&times;</button>
+          <button className="modal-close" onClick={handleClose} disabled={isSaving}>&times;</button>
         </div>
         <form id="scheduleForm" ref={scheduleFormRef} onSubmit={handleScheduleSubmit}>
           <div className="form-group">
@@ -98,8 +102,8 @@ export default function ScheduleModal({ open, goals, editing, onClose, onSubmit 
             <input type="number" id="duration" min={15} max={300} value={scheduleForm.duration ?? 60} onChange={handleScheduleFormChange} required />
           </div>
           <div className="modal-actions">
-            <button type="button" className="btn btn-outline" onClick={handleClose}>취소</button>
-            <button type="submit" className="btn btn-primary">{editing ? '일정 수정' : '일정 추가'}</button>
+            <button type="button" className="btn btn-outline" onClick={handleClose} disabled={isSaving}>취소</button>
+            <button type="submit" className="btn btn-primary" disabled={isSaving}>{editing ? '일정 수정' : '일정 추가'}</button>
           </div>
         </form>
       </div>

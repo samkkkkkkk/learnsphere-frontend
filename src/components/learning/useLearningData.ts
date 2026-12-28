@@ -138,6 +138,8 @@ export function useLearningData() {
     try {
       await learningApi.deleteGoal(goalId);
       setGoals((goals) => goals.filter((g) => g.id !== goalId));
+      // 서버는 목표에 연결된 일정도 함께 지운다
+      setSchedules((schedules) => schedules.filter((s) => s.goalId !== goalId));
       return true;
     } catch {
       showToast('목표 삭제에 실패했습니다.', 'error');
