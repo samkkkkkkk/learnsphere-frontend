@@ -49,7 +49,8 @@ export interface GenerationSummary {
 }
 
 export interface GenerationDetail extends GenerationSummary {
-  failed_topics: { level: string; topic: string; error: string }[];
+  // 작업 전체가 중단된 원인은 level·topic 없이 error만 온다
+  failed_topics: { level?: string; topic?: string; error: string }[];
 }
 
 export interface LessonVersionInfo {

@@ -353,7 +353,7 @@ export default function AdminPanel() {
                     <ul style={{ marginLeft: 16, maxHeight: 150, overflowY: 'auto' }}>
                       {selectedGeneration.failed_topics.map((f, i) => (
                         <li key={i} style={{ fontSize: '0.92rem' }}>
-                          [{f.level}] {f.topic} — {f.error}
+                          {f.topic ? `[${f.level}] ${f.topic}` : '작업 중단'} — {f.error}
                         </li>
                       ))}
                     </ul>
