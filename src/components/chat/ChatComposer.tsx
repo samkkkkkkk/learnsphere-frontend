@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MESSAGE_MAX_LENGTH, countChars } from '../../constants/limits';
+import LengthNotice from '../ui/LengthNotice';
 
 interface ChatComposerProps {
   onSend: (message: string) => void | Promise<void>;
@@ -28,8 +30,11 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
     inputRef.current?.focus({ preventScroll: true });
   }, [autoFocus, disabled]);
 
+  const question = input.trim();
+  const canSend = !disabled && question !== '' && countChars(question) <= MESSAGE_MAX_LENGTH;
+
   const submit = () => {
-    if (!input.trim() || disabled) return;
+    if (!canSend) return;
     void onSend(input);
     setInput('');
   };
@@ -47,22 +52,25 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   };
 
   return (
-    <form className="chat-panel__form" onSubmit={handleSubmit}>
-      <textarea
-        ref={inputRef}
-        className="chat-panel__input"
-        rows={1}
-        value={input}
-        onChange={e => setInput(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-label="질문 입력"
-      />
-      <button type="submit" className="chat-panel__send" disabled={disabled || !input.trim()}>
-        전송
-      </button>
-    </form>
+    <>
+      <LengthNotice text={question} max={MESSAGE_MAX_LENGTH} className="chat-panel__length" />
+      <form className="chat-panel__form" onSubmit={handleSubmit}>
+        <textarea
+          ref={inputRef}
+          className="chat-panel__input"
+          rows={1}
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-label="질문 입력"
+        />
+        <button type="submit" className="chat-panel__send" disabled={!canSend}>
+          전송
+        </button>
+      </form>
+    </>
   );
 };
 

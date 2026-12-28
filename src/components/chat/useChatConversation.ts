@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import * as chatApi from '../../api/chatApi';
+import { MESSAGE_MAX_LENGTH } from '../../constants/limits';
 import type { ChatMessage, ChatSource } from '../../api/chatApi';
 
 function isAbortError(err: unknown): boolean {
@@ -11,6 +12,9 @@ function isAbortError(err: unknown): boolean {
 function messageForStatus(status: number | undefined): string | null {
   if (status === 401) return '로그인이 만료되었습니다. 다시 로그인해주세요.';
   if (status === 403) return '접근할 수 없는 대화입니다.';
+  if (status === 413 || status === 422) {
+    return `질문을 보낼 수 없습니다. ${MESSAGE_MAX_LENGTH.toLocaleString()}자 이내로 줄여주세요.`;
+  }
   if (status === 429) return '요청이 잠시 몰렸어요. 잠시 후 다시 시도해주세요.';
   if (status && status >= 500) return '서버에 문제가 생겼어요. 잠시 후 다시 시도해주세요.';
   return null;

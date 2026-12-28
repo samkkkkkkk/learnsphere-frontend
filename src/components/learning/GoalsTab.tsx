@@ -1,6 +1,8 @@
 // 목표설정 탭 — 목표 폼 + 목록 (LearningManagerPage에서 분리)
 import React, { useState } from 'react';
+import { DESCRIPTION_MAX_LENGTH, countChars } from '../../constants/limits';
 import ConfirmModal from '../ui/ConfirmModal';
+import LengthNotice from '../ui/LengthNotice';
 import { getTodayStr } from './dateUtils';
 import { CATEGORY_MAP, type Goal, type GoalFormType } from './useLearningData';
 
@@ -36,9 +38,11 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
     });
   };
 
+  const descriptionTooLong = countChars(goalForm.description ?? '') > DESCRIPTION_MAX_LENGTH;
+
   const handleGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!goalForm.title || !goalForm.category || !goalForm.deadline) return;
+    if (!goalForm.title || !goalForm.category || !goalForm.deadline || descriptionTooLong) return;
     setIsSaving(true);
     const saved = editingGoalId
       ? await updateGoal(editingGoalId, goalForm)
@@ -104,6 +108,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
           <div className="form-group">
             <label htmlFor="description">상세 설명</label>
             <textarea id="description" value={goalForm.description ?? ''} onChange={handleGoalFormChange} placeholder="목표에 대한 구체적인 설명을 입력하세요" rows={3} />
+            <LengthNotice text={goalForm.description ?? ''} max={DESCRIPTION_MAX_LENGTH} />
           </div>
           <div className="form-row">
             <div className="form-group">
@@ -120,7 +125,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
               </select>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+          <button type="submit" className="btn btn-primary" disabled={isSaving || descriptionTooLong}>
             <i className="fas fa-plus"></i> {editingGoalId ? '목표 수정' : '목표 추가'}
           </button>
         </form>
