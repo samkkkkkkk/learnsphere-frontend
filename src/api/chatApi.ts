@@ -74,11 +74,14 @@ export const sendMessage = async (
 /** 서버가 응답은 했지만 정상 상태가 아닐 때. status로 안내 문구를 고른다. */
 export class StreamHttpError extends Error {
   status: number;
+  /** 서버가 준 안내. 횟수 제한(429)에서 언제 풀리는지 알려줄 때 쓴다. */
+  detail: unknown;
 
-  constructor(status: number) {
+  constructor(status: number, detail?: unknown) {
     super(`stream failed with status ${status}`);
     this.name = 'StreamHttpError';
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -133,7 +136,8 @@ export const streamMessage = async (
 
   if (!response.ok || !response.body) {
     if (response.status === 401) notifyUnauthorized();
-    throw new StreamHttpError(response.status);
+    const body = await response.json().catch(() => null);
+    throw new StreamHttpError(response.status, body?.detail);
   }
 
   const reader = response.body.getReader();

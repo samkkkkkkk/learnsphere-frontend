@@ -12,6 +12,7 @@ import {
   getAdminApiKey,
 } from '../api/lessonApi';
 import type { GenerationSummary, GenerationDetail, LessonVersionInfo } from '../api/lessonApi';
+import { limitMessage } from '../api/limitError';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { useToast } from '../components/ui/ToastContext';
 import './AdminPanel.css';
@@ -99,7 +100,7 @@ export default function AdminPanel() {
       loadGenerations();
     } catch (err) {
       console.error('콘텐츠 생성 요청 실패:', err);
-      addLog('콘텐츠 생성 요청 실패 (키 인증/중복 실행 여부를 확인하세요)');
+      addLog(`콘텐츠 생성 요청 실패 (${limitMessage(err) ?? '키 인증/중복 실행 여부를 확인하세요'})`);
       setError('콘텐츠 생성 요청에 실패했습니다.');
     } finally {
       setIsGenerating(false);
@@ -118,7 +119,7 @@ export default function AdminPanel() {
     } catch (err) {
       console.error('세대 목록 조회 실패:', err);
       setGenerations([]);
-      addLog('세대 목록 조회 실패 (관리자 키를 확인하세요)');
+      addLog(`세대 목록 조회 실패 (${limitMessage(err) ?? '관리자 키를 확인하세요'})`);
     } finally {
       setIsGenerationsLoading(false);
     }
