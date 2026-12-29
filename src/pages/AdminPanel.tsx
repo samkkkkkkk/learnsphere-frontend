@@ -12,6 +12,7 @@ import {
   getAdminApiKey,
 } from '../api/lessonApi';
 import type { GenerationSummary, GenerationDetail, LessonVersionInfo } from '../api/lessonApi';
+import { limitMessage } from '../api/limitError';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { useToast } from '../components/ui/ToastContext';
 import './AdminPanel.css';
@@ -99,7 +100,7 @@ export default function AdminPanel() {
       loadGenerations();
     } catch (err) {
       console.error('콘텐츠 생성 요청 실패:', err);
-      addLog('콘텐츠 생성 요청 실패 (키 인증/중복 실행 여부를 확인하세요)');
+      addLog(`콘텐츠 생성 요청 실패 (${limitMessage(err) ?? '키 인증/중복 실행 여부를 확인하세요'})`);
       setError('콘텐츠 생성 요청에 실패했습니다.');
     } finally {
       setIsGenerating(false);
@@ -118,7 +119,7 @@ export default function AdminPanel() {
     } catch (err) {
       console.error('세대 목록 조회 실패:', err);
       setGenerations([]);
-      addLog('세대 목록 조회 실패 (관리자 키를 확인하세요)');
+      addLog(`세대 목록 조회 실패 (${limitMessage(err) ?? '관리자 키를 확인하세요'})`);
     } finally {
       setIsGenerationsLoading(false);
     }
@@ -345,7 +346,7 @@ export default function AdminPanel() {
                 </tbody>
               </table>
               {selectedGeneration && (
-                <div style={{ marginTop: 12, background: '#f8f9fa', borderRadius: 8, padding: '0.8rem' }}>
+                <div style={{ marginTop: 12, background: 'var(--color-raise)', borderRadius: 8, padding: '0.8rem' }}>
                   <strong>generation {selectedGeneration.id} 실패 토픽 ({selectedGeneration.failed_topics.length})</strong>
                   {selectedGeneration.failed_topics.length === 0 ? (
                     <div>실패한 토픽이 없습니다.</div>
@@ -353,7 +354,7 @@ export default function AdminPanel() {
                     <ul style={{ marginLeft: 16, maxHeight: 150, overflowY: 'auto' }}>
                       {selectedGeneration.failed_topics.map((f, i) => (
                         <li key={i} style={{ fontSize: '0.92rem' }}>
-                          [{f.level}] {f.topic} — {f.error}
+                          {f.topic ? `[${f.level}] ${f.topic}` : '작업 중단'} — {f.error}
                         </li>
                       ))}
                     </ul>
@@ -390,7 +391,7 @@ export default function AdminPanel() {
           {isVersionsLoading ? (
             <div>로딩 중...</div>
           ) : versions.length > 0 && (
-            <div className="backup-list" style={{ maxHeight: 300, overflowY: 'auto', background: '#f8f9fa', borderRadius: 8, padding: '1rem' }}>
+            <div className="backup-list" style={{ maxHeight: 300, overflowY: 'auto', background: 'var(--color-raise)', borderRadius: 8, padding: '1rem' }}>
               <table style={{ width: '100%', fontSize: '0.95rem' }}>
                 <thead>
                   <tr>

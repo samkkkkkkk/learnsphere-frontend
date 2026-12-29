@@ -1,6 +1,8 @@
 // 목표설정 탭 — 목표 폼 + 목록 (LearningManagerPage에서 분리)
 import React, { useState } from 'react';
+import { DESCRIPTION_MAX_LENGTH, countChars } from '../../constants/limits';
 import ConfirmModal from '../ui/ConfirmModal';
+import LengthNotice from '../ui/LengthNotice';
 import { getTodayStr } from './dateUtils';
 import { CATEGORY_MAP, type Goal, type GoalFormType } from './useLearningData';
 
@@ -24,6 +26,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
   const [goalForm, setGoalForm] = useState<GoalFormType>({ ...EMPTY_FORM, deadline: getTodayStr() });
   const [editingGoalId, setEditingGoalId] = useState<null | number>(null);
   const [deletingGoalId, setDeletingGoalId] = useState<null | number>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [goalMessage, setGoalMessage] = useState<{text: string, type: string} | null>(null);
 
   const handleGoalFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -35,17 +38,22 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
     });
   };
 
+  const descriptionTooLong = countChars(goalForm.description ?? '') > DESCRIPTION_MAX_LENGTH;
+
   const handleGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!goalForm.title || !goalForm.category || !goalForm.deadline) return;
-    if (editingGoalId) {
-      if (!(await updateGoal(editingGoalId, goalForm))) return;
-      setGoalMessage({ text: '목표가 수정되었습니다!', type: 'success' });
-      setEditingGoalId(null);
-    } else {
-      if (!(await addGoal(goalForm))) return;
-      setGoalMessage({ text: '목표가 성공적으로 추가되었습니다!', type: 'success' });
-    }
+    if (!goalForm.title || !goalForm.category || !goalForm.deadline || descriptionTooLong) return;
+    setIsSaving(true);
+    const saved = editingGoalId
+      ? await updateGoal(editingGoalId, goalForm)
+      : await addGoal(goalForm);
+    setIsSaving(false);
+    if (!saved) return;
+    setGoalMessage({
+      text: editingGoalId ? '목표가 수정되었습니다!' : '목표가 성공적으로 추가되었습니다!',
+      type: 'success',
+    });
+    setEditingGoalId(null);
     setGoalForm({ ...EMPTY_FORM, deadline: getTodayStr() });
   };
 
@@ -94,12 +102,13 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
             </div>
             <div className="form-group">
               <label htmlFor="deadline">목표 완료일</label>
-              <input type="date" id="deadline" value={goalForm.deadline ?? getTodayStr()} min={getTodayStr()} onChange={handleGoalFormChange} required />
+              <input type="date" id="deadline" value={goalForm.deadline ?? getTodayStr()} min={editingGoalId ? undefined : getTodayStr()} onChange={handleGoalFormChange} required />
             </div>
           </div>
           <div className="form-group">
             <label htmlFor="description">상세 설명</label>
             <textarea id="description" value={goalForm.description ?? ''} onChange={handleGoalFormChange} placeholder="목표에 대한 구체적인 설명을 입력하세요" rows={3} />
+            <LengthNotice text={goalForm.description ?? ''} max={DESCRIPTION_MAX_LENGTH} />
           </div>
           <div className="form-row">
             <div className="form-group">
@@ -116,7 +125,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
               </select>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-primary" disabled={isSaving || descriptionTooLong}>
             <i className="fas fa-plus"></i> {editingGoalId ? '목표 수정' : '목표 추가'}
           </button>
         </form>

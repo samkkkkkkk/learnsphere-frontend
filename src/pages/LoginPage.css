@@ -78,6 +78,13 @@
   font-style: normal;
 }
 
+.login-notice {
+  margin: 0;
+  color: var(--color-sub);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
 .login-server-error {
   padding: var(--space-2) var(--space-3);
   border: 1px solid rgba(240, 113, 120, 0.35);

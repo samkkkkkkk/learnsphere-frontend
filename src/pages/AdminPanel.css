@@ -154,7 +154,7 @@
 .status-panel h3,
 .logs-panel h3 {
   margin: 0 0 20px 0;
-  color: #3a352c;
+  color: var(--color-ink);
   font-size: 1.3rem;
   font-weight: 600;
   display: flex;

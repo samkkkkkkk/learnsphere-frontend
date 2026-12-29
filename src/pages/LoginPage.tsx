@@ -6,6 +6,11 @@ import './LoginPage.css';
 
 type Mode = 'login' | 'signup';
 
+// 서버(bcrypt)는 비밀번호를 72바이트까지만 받는다. 한글은 한 글자가 3바이트다.
+const PASSWORD_MAX_BYTES = 72;
+const isPasswordTooLong = (password: string) =>
+  new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
+
 interface FormValues {
   email: string;
   password: string;
@@ -104,12 +109,23 @@ const LoginPage: React.FC = () => {
                 minLength: mode === 'signup'
                   ? { value: 8, message: '비밀번호는 8자 이상이어야 합니다.' }
                   : undefined,
+                validate: (value) =>
+                  mode !== 'signup' || !isPasswordTooLong(value) ||
+                  '비밀번호가 너무 깁니다. 영문·숫자는 72자, 한글은 24자까지 쓸 수 있습니다.',
               })}
             />
             {errors.password && (
               <em className="login-error">{errors.password.message}</em>
             )}
           </label>
+
+          {mode === 'signup' && (
+            <p className="login-notice">
+              AI 튜터에 보낸 질문과 학습 피드백에 쓰이는 학습 기록은 Google Gemini로 전송됩니다.
+              Google이 제품 개선에 쓰거나 사람이 읽을 수 있으니 개인정보를 입력하지 마세요.
+              유럽경제지역, 영국, 스위스에서는 이용할 수 없습니다.
+            </p>
+          )}
 
           {serverError && <div className="login-server-error">{serverError}</div>}
 

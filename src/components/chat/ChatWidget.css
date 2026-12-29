@@ -392,6 +392,10 @@
   border-color: var(--color-accent);
 }
 
+.chat-panel__length {
+  padding: var(--space-2) var(--space-3);
+}
+
 .chat-panel__form {
   display: flex;
   gap: var(--space-2);
