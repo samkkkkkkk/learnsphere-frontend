@@ -79,7 +79,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
   return (
     <section id="goals" className="section active">
       <div className="section-header">
-        <h2><i className="fas fa-target"></i> 학습 목표 설정</h2>
+        <h2><i className="fas fa-bullseye"></i> 학습 목표 설정</h2>
         <p>명확한 목표를 설정하여 효율적인 학습을 시작하세요</p>
       </div>
       <div className="goal-form-container">
@@ -136,7 +136,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
       <div className="goals-list" id="goalsList">
         {goals.length === 0 ? (
           <div className="empty-state">
-            <i className="fas fa-target"></i>
+            <i className="fas fa-bullseye"></i>
             <p>아직 설정된 목표가 없습니다. 첫 번째 목표를 추가해보세요!</p>
           </div>
         ) : (
