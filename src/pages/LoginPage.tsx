@@ -119,6 +119,14 @@ const LoginPage: React.FC = () => {
             )}
           </label>
 
+          {mode === 'signup' && (
+            <p className="login-notice">
+              AI 튜터에 보낸 질문과 학습 피드백에 쓰이는 학습 기록은 Google Gemini로 전송됩니다.
+              Google이 제품 개선에 쓰거나 사람이 읽을 수 있으니 개인정보를 입력하지 마세요.
+              유럽경제지역, 영국, 스위스에서는 이용할 수 없습니다.
+            </p>
+          )}
+
           {serverError && <div className="login-server-error">{serverError}</div>}
 
           <button type="submit" className="login-submit" disabled={isSubmitting}>
