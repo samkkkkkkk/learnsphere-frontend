@@ -161,6 +161,13 @@ body {
   margin: 0;
   box-sizing: border-box;
 }
+/* 위의 width: 100%가 버튼 아이콘까지 늘려 글자를 오른쪽으로 밀어내지 않게 한다 */
+.goal-form-container .btn {
+  justify-content: center;
+}
+.goal-form-container .btn i {
+  width: auto;
+}
 .goal-form {
   max-width: 100vw;
   width: 100%;
