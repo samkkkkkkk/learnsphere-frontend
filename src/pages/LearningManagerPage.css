@@ -161,6 +161,13 @@ body {
   margin: 0;
   box-sizing: border-box;
 }
+/* 위의 width: 100%가 버튼 아이콘까지 늘려 글자를 오른쪽으로 밀어내지 않게 한다 */
+.goal-form-container .btn {
+  justify-content: center;
+}
+.goal-form-container .btn i {
+  width: auto;
+}
 .goal-form {
   max-width: 100vw;
   width: 100%;
@@ -780,10 +787,6 @@ body {
   margin-top: 2rem;
 }
 @media (max-width: 900px) {
-  .header-content {
-    flex-direction: column;
-    gap: 1rem;
-  }
   .nav {
     gap: 1rem;
   }
@@ -907,6 +910,7 @@ body {
     width: 100%;
     min-width: 0;
     padding: 0.5rem 0;
+    gap: 0.5rem;
     box-shadow: 0 2px 8px rgba(0,0,0,0.03);
     justify-content: space-around;
     border-radius: 0;
@@ -919,5 +923,21 @@ body {
   }
   .lm-main {
     padding: 0;
+  }
+}
+/* 휴대폰: 탭 4개가 한 줄에 들어가도록 폭을 똑같이 나누고 아이콘을 글자 위에 둔다 */
+@media (max-width: 640px) {
+  .lm-sidebar {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+  .lm-sidebar button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.6rem 0.25rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
   }
 } 

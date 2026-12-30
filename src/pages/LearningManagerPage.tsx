@@ -26,7 +26,7 @@ export default function LearningManagerPage() {
     <div className="lm-layout">
       <aside className="lm-sidebar">
         <button className={activeTab === 'goals' ? 'active' : ''} onClick={() => setActiveTab('goals')}>
-          <i className="fas fa-target"></i> 목표설정
+          <i className="fas fa-bullseye"></i> 목표설정
         </button>
         <button className={activeTab === 'schedule' ? 'active' : ''} onClick={() => setActiveTab('schedule')}>
           <i className="fas fa-calendar-alt"></i> 일정관리

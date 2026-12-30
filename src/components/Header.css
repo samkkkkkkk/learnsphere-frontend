@@ -116,7 +116,8 @@
   font-family: inherit;
 }
 
-@media (max-width: 640px) {
+/* 메뉴가 한 줄에 들어가지 않는 폭. 한 줄로 두면 글자가 꺾여 헤더 아래 내용을 덮는다. */
+@media (max-width: 768px) {
   .header-content {
     flex-direction: column;
     align-items: flex-start;
@@ -135,5 +136,13 @@
     margin-left: 0;
     padding-left: 0;
     border-left: none;
+  }
+}
+
+/* 레슨 튜터 서랍(LessonChatPanel.css)이 이 높이 바로 아래에서 시작하므로 고정한다 */
+@media (min-width: 641px) and (max-width: 768px) {
+  .header-content {
+    box-sizing: border-box;
+    height: 98px;
   }
 }
