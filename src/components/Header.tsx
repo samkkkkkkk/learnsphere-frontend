@@ -1,12 +1,9 @@
 import { Link, NavLink } from 'react-router-dom';
-import { useFocusManager } from '../contexts/FocusManagerContext';
 import { useAuth } from '../contexts/AuthContext';
-import Icon from './ui/Icon';
 import ThemeToggle from './ThemeToggle';
 import './Header.css';
 
 const Header: React.FC = () => {
-  const { openModal } = useFocusManager();
   const { user, isLoading, logout } = useAuth();
 
   return (
@@ -22,10 +19,6 @@ const Header: React.FC = () => {
             <NavLink to="/roadmap" className="nav-link">로드맵</NavLink>
             <NavLink to="/react-learn" className="nav-link">학습하기</NavLink>
             <NavLink to="/learning-manager" className="nav-link">학습관리</NavLink>
-            <button onClick={openModal} className="nav-link focus-manager-btn">
-              <Icon name="zap" size={14} />
-              집중력 매니저
-            </button>
             {/* <NavLink to="/wireframe" className="nav-link">와이어프레임</NavLink>
             <NavLink to="/admin" className="nav-link">관리자</NavLink> */}
           </div>

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
+import LengthNotice from '../components/ui/LengthNotice';
+import { NICKNAME_MAX_LENGTH, countChars } from '../constants/limits';
 import { useAuth } from '../contexts/AuthContext';
 import './LoginPage.css';
 
@@ -27,8 +29,12 @@ const LoginPage: React.FC = () => {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>();
+
+  const nickname = watch('nickname') ?? '';
+  const nicknameTooLong = mode === 'signup' && countChars(nickname) > NICKNAME_MAX_LENGTH;
 
   // 로그인 후 원래 가려던 곳으로 돌려보낸다
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
@@ -91,11 +97,15 @@ const LoginPage: React.FC = () => {
                 type="text"
                 {...register('nickname', {
                   required: mode === 'signup' ? '닉네임을 입력해주세요.' : false,
+                  // required는 띄어쓰기만 넣은 값을 통과시킨다
+                  validate: (value) =>
+                    mode !== 'signup' || value.trim() !== '' || '닉네임을 입력해주세요.',
                 })}
               />
               {errors.nickname && (
                 <em className="login-error">{errors.nickname.message}</em>
               )}
+              <LengthNotice text={nickname} max={NICKNAME_MAX_LENGTH} />
             </label>
           )}
 
@@ -129,7 +139,7 @@ const LoginPage: React.FC = () => {
 
           {serverError && <div className="login-server-error">{serverError}</div>}
 
-          <button type="submit" className="login-submit" disabled={isSubmitting}>
+          <button type="submit" className="login-submit" disabled={isSubmitting || nicknameTooLong}>
             {isSubmitting ? '처리 중…' : mode === 'login' ? '로그인' : '가입하기'}
           </button>
         </form>
