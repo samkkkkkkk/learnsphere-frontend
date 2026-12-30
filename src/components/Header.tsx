@@ -37,7 +37,7 @@ const Header: React.FC = () => {
               <span className="nav-auth-placeholder" aria-hidden="true" />
             ) : user ? (
               <>
-                <span className="nav-nickname">{user.nickname}님</span>
+                <span className="nav-nickname" title={user.nickname}>{user.nickname}님</span>
                 <button className="nav-link nav-auth-btn" onClick={logout}>
                   로그아웃
                 </button>
