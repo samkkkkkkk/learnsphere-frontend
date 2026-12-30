@@ -30,3 +30,9 @@ export function isToday(date: Date): boolean {
   const today = new Date();
   return date.toDateString() === today.toDateString();
 }
+
+/** 달을 옮긴다. setMonth는 31일에서 다음 달로 가면 없는 날짜(2월 31일)를 3월로 넘기므로 말일에 맞춘다. */
+export function addMonths(date: Date, amount: number): Date {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + amount + 1, 0).getDate();
+  return new Date(date.getFullYear(), date.getMonth() + amount, Math.min(date.getDate(), lastDay));
+}

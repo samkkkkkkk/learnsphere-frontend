@@ -1,7 +1,7 @@
 // 일정관리 탭 — 주간 캘린더 + 일정 추가/수정/삭제
 import React, { useState } from 'react';
 import ConfirmModal from '../ui/ConfirmModal';
-import { getStartOfWeek, getWeekNumber, isToday, toLocalDateStr } from './dateUtils';
+import { addMonths, getStartOfWeek, getWeekNumber, isToday, toLocalDateStr } from './dateUtils';
 import MonthCalendar from './MonthCalendar';
 import ScheduleModal from './ScheduleModal';
 import { type Goal, type Schedule, type ScheduleFormType } from './useLearningData';
@@ -74,9 +74,9 @@ export default function ScheduleTab({
       <div className="calendar-container">
         <div className="calendar-header">
           <button id="prevWeek" className="btn btn-icon" aria-label={viewMode === 'week' ? '이전 주' : '이전 달'} onClick={() => {
+            if (viewMode === 'month') return setCalendarWeek(addMonths(calendarWeek, -1));
             const next = new Date(calendarWeek);
-            if (viewMode === 'week') next.setDate(next.getDate() - 7);
-            else next.setMonth(next.getMonth() - 1);
+            next.setDate(next.getDate() - 7);
             setCalendarWeek(next);
           }}>
             <i className="fas fa-chevron-left"></i>
@@ -87,9 +87,9 @@ export default function ScheduleTab({
               : `${calendarWeek.getFullYear()}년 ${calendarWeek.getMonth() + 1}월`}
           </h3>
           <button id="nextWeek" className="btn btn-icon" aria-label={viewMode === 'week' ? '다음 주' : '다음 달'} onClick={() => {
+            if (viewMode === 'month') return setCalendarWeek(addMonths(calendarWeek, 1));
             const next = new Date(calendarWeek);
-            if (viewMode === 'week') next.setDate(next.getDate() + 7);
-            else next.setMonth(next.getMonth() + 1);
+            next.setDate(next.getDate() + 7);
             setCalendarWeek(next);
           }}>
             <i className="fas fa-chevron-right"></i>
