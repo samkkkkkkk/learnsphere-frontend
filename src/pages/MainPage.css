@@ -95,15 +95,6 @@
   line-height: 1.5;
 }
 
-.hero-signature {
-  margin-top: var(--space-7);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--color-faint);
-}
-
 /* ── 주제 선택 카드 ─────────────────────────────────────── */
 .selection-card {
   background: var(--color-card);
@@ -142,7 +133,7 @@
   display: block;
 }
 
-.topic-grid { display: flex; gap: var(--space-4); }
+.topic-grid { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 
 .topic-option {
   /* button 요소 — 기본 스타일 리셋 */

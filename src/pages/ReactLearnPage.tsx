@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import MarkdownRenderer from '../components/MarkdownRenderer';
 import LessonChatPanel from '../components/chat/LessonChatPanel';
@@ -78,6 +78,16 @@ function loadLastLesson(): { level: Level; lessonId: number } | null {
   }
 }
 
+/** 레슨 제목이 보이도록 화면을 옮긴다. 이미 화면 위쪽에 보이면 그대로 둔다. */
+function scrollToLesson(lesson: HTMLElement | null) {
+  if (!lesson) return;
+  // 상단 메뉴는 화면에 붙어 있고 폭에 따라 높이가 다르다
+  const headerHeight = document.querySelector('.header')?.getBoundingClientRect().height ?? 0;
+  const { top } = lesson.getBoundingClientRect();
+  if (top >= headerHeight && top < window.innerHeight / 2) return;
+  window.scrollTo(0, window.scrollY + top - headerHeight - 16);
+}
+
 function saveLastLesson(level: Level, lessonId: number) {
   localStorage.setItem(LAST_LESSON_KEY, JSON.stringify({ level, lessonId }));
 }
@@ -101,6 +111,12 @@ export default function ReactLearn() {
   const [lessonIndex, setLessonIndex] = useState<LessonIndex | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<LessonDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLessonLoading, setIsLessonLoading] = useState<boolean>(false);
+  // 레슨을 연달아 누르면 응답 순서가 뒤바뀔 수 있다. 마지막 요청의 응답만 화면에 반영한다
+  const lessonRequestRef = useRef(0);
+  const lessonDetailRef = useRef<HTMLDivElement>(null);
+  // 사용자가 고른 레슨이 열리면 제목으로 이동한다 (화면에 처음 들어왔을 때는 옮기지 않는다)
+  const scrollOnLoadRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   // 튜터 패널을 연 레슨의 id (닫혀 있으면 null). 패널은 그 레슨에 묶여 있다.
@@ -182,20 +198,37 @@ export default function ReactLearn() {
    * 특정 레슨을 로드하는 함수
    */
   const loadLessonDetail = async (lessonId: number) => {
+    const request = ++lessonRequestRef.current;
+    const isLatest = () => request === lessonRequestRef.current;
     try {
-      setIsLoading(true);
+      setIsLessonLoading(true);
       setError(null);
       const lesson = await fetchLessonDetail(lessonId);
+      if (!isLatest()) return;
       setSelectedLesson(lesson);
       // 마지막 학습 위치 저장 — 다음 방문 시 이어서 학습
       saveLastLesson(lesson.level as Level, lesson.id);
     } catch (err) {
+      if (!isLatest()) return;
+      scrollOnLoadRef.current = false;
       setError('레슨 내용을 불러오는데 실패했습니다.');
       console.error('레슨 상세 로드 실패:', err);
     } finally {
-      setIsLoading(false);
+      if (isLatest()) setIsLessonLoading(false);
     }
   };
+
+  /** 사용자가 목록이나 이전/다음 버튼으로 고른 레슨을 연다 */
+  const openLesson = (lessonId: number) => {
+    scrollOnLoadRef.current = true;
+    void loadLessonDetail(lessonId);
+  };
+
+  useEffect(() => {
+    if (!selectedLesson || !scrollOnLoadRef.current) return;
+    scrollOnLoadRef.current = false;
+    scrollToLesson(lessonDetailRef.current);
+  }, [selectedLesson]);
 
   // 모달 열기 핸들러
   const handleOpenModal = () => {
@@ -224,17 +257,14 @@ export default function ReactLearn() {
   };
 
   /**
-   * 레벨 변경 시 해당 레벨의 레슨 목록 표시 및 첫 번째 레슨 자동 로드
+   * 레벨 변경 시 해당 레벨의 레슨 목록 표시. 첫 번째 레슨은 아래 자동 로드 effect가 연다
    */
   const handleLevelChange = (newLevel: Level) => {
+    lessonRequestRef.current++; // 이전 레벨에서 받던 레슨은 버린다
+    setIsLessonLoading(false);
+    scrollOnLoadRef.current = false;
     setLevel(newLevel);
     setSelectedLesson(null);
-    
-    // 레슨 인덱스가 로드되어 있고, 해당 레벨에 레슨이 있으면 첫 번째 레슨을 자동으로 로드
-    if (lessonIndex && lessonIndex[newLevel] && lessonIndex[newLevel].length > 0) {
-      const firstLesson = lessonIndex[newLevel][0];
-      loadLessonDetail(firstLesson.id);
-    }
   };
 
   /**
@@ -251,7 +281,11 @@ export default function ReactLearn() {
     // 요청은 한 번만 쓴다 — 새로고침·뒤로가기 때 다시 이 레슨으로 끌려가지 않도록
     navigate(location.pathname, { replace: true, state: { level: requested.level } });
 
-    if (selectedLesson?.id === requested.lessonId) return;
+    if (selectedLesson?.id === requested.lessonId) {
+      scrollToLesson(lessonDetailRef.current);
+      return;
+    }
+    scrollOnLoadRef.current = true;
     saveLastLesson(requested.level, requested.lessonId);
     setLevel(requested.level);
     setSelectedLesson(null);
@@ -363,7 +397,7 @@ export default function ReactLearn() {
                     type="button"
                     key={lesson.id}
                     className={`lesson-card ${selectedLesson && selectedLesson.id === lesson.id ? 'active' : ''}`}
-                    onClick={() => loadLessonDetail(lesson.id)}
+                    onClick={() => openLesson(lesson.id)}
                   >
                     <div className="lesson-number">{lesson.number}</div>
                     <div className="lesson-title">{lesson.title}</div>
@@ -383,7 +417,7 @@ export default function ReactLearn() {
           {/* 선택된 레슨 상세 내용 */}
           {selectedLesson && (
             <div className="lesson-with-chat">
-            <div className="lesson-detail">
+            <div className="lesson-detail" ref={lessonDetailRef} aria-busy={isLessonLoading}>
               <Breadcrumb
                 items={[
                   { label: '홈', to: '/' },
@@ -453,7 +487,7 @@ export default function ReactLearn() {
                     <button
                       type="button"
                       className="lesson-nav-btn"
-                      onClick={() => loadLessonDetail(prevLesson.id)}
+                      onClick={() => openLesson(prevLesson.id)}
                     >
                       ← 이전: {prevLesson.title}
                     </button>
@@ -464,7 +498,7 @@ export default function ReactLearn() {
                     <button
                       type="button"
                       className="lesson-nav-btn"
-                      onClick={() => loadLessonDetail(nextLesson.id)}
+                      onClick={() => openLesson(nextLesson.id)}
                     >
                       다음: {nextLesson.title} →
                     </button>

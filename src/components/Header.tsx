@@ -16,11 +16,9 @@ const Header: React.FC = () => {
         <nav className="nav" aria-label="주 메뉴">
           <div className="nav-group">
             <NavLink to="/" end className="nav-link">홈</NavLink>
-            <NavLink to="/roadmap" className="nav-link">로드맵</NavLink>
             <NavLink to="/react-learn" className="nav-link">학습하기</NavLink>
             <NavLink to="/learning-manager" className="nav-link">학습관리</NavLink>
-            {/* <NavLink to="/wireframe" className="nav-link">와이어프레임</NavLink>
-            <NavLink to="/admin" className="nav-link">관리자</NavLink> */}
+            {/* <NavLink to="/admin" className="nav-link">관리자</NavLink> */}
           </div>
 
           <div className="nav-group nav-auth">

@@ -1,6 +1,8 @@
 // 목표설정 탭 — 목표 폼 + 목록 (LearningManagerPage에서 분리)
-import React, { useState } from 'react';
-import { DESCRIPTION_MAX_LENGTH, countChars } from '../../constants/limits';
+import React, { useRef, useState } from 'react';
+import {
+  DESCRIPTION_MAX_LENGTH, NOT_BLANK_PATTERN, TITLE_MAX_LENGTH, countChars,
+} from '../../constants/limits';
 import ConfirmModal from '../ui/ConfirmModal';
 import LengthNotice from '../ui/LengthNotice';
 import { getTodayStr } from './dateUtils';
@@ -28,6 +30,12 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
   const [deletingGoalId, setDeletingGoalId] = useState<null | number>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [goalMessage, setGoalMessage] = useState<{text: string, type: string} | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  const resetForm = () => {
+    setEditingGoalId(null);
+    setGoalForm({ ...EMPTY_FORM, deadline: getTodayStr() });
+  };
 
   const handleGoalFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { id, value, type } = e.target;
@@ -38,11 +46,12 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
     });
   };
 
-  const descriptionTooLong = countChars(goalForm.description ?? '') > DESCRIPTION_MAX_LENGTH;
+  const tooLong = countChars(goalForm.title ?? '') > TITLE_MAX_LENGTH
+    || countChars(goalForm.description ?? '') > DESCRIPTION_MAX_LENGTH;
 
   const handleGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!goalForm.title || !goalForm.category || !goalForm.deadline || descriptionTooLong) return;
+    if (!goalForm.title.trim() || !goalForm.category || !goalForm.deadline || tooLong) return;
     setIsSaving(true);
     const saved = editingGoalId
       ? await updateGoal(editingGoalId, goalForm)
@@ -53,8 +62,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
       text: editingGoalId ? '목표가 수정되었습니다!' : '목표가 성공적으로 추가되었습니다!',
       type: 'success',
     });
-    setEditingGoalId(null);
-    setGoalForm({ ...EMPTY_FORM, deadline: getTodayStr() });
+    resetForm();
   };
 
   const handleGoalEdit = (goal: Goal) => {
@@ -67,13 +75,17 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
       linkedLevel: goal.linkedLevel ?? '',
     });
     setEditingGoalId(goal.id);
+    setGoalMessage(null);
+    titleRef.current?.focus(); // 목록 아래쪽에서 눌러도 위에 있는 입력창이 보이게 한다
   };
 
-  const confirmGoalDelete = () => {
-    if (deletingGoalId !== null) {
-      void deleteGoal(deletingGoalId);
-    }
+  const confirmGoalDelete = async () => {
+    const goalId = deletingGoalId;
     setDeletingGoalId(null);
+    if (goalId === null) return;
+    const deleted = await deleteGoal(goalId);
+    // 수정하던 목표가 사라졌으면 더는 저장할 수 없으니 입력창을 비운다
+    if (deleted && goalId === editingGoalId) resetForm();
   };
 
   return (
@@ -86,7 +98,8 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
         <form id="goalForm" className="goal-form" onSubmit={handleGoalSubmit}>
           <div className="form-group">
             <label htmlFor="title">학습 목표</label>
-            <input type="text" id="title" value={goalForm.title ?? ''} onChange={handleGoalFormChange} placeholder="예: React 마스터하기" required />
+            <input type="text" id="title" ref={titleRef} value={goalForm.title ?? ''} onChange={handleGoalFormChange} placeholder="예: React 마스터하기" required pattern={NOT_BLANK_PATTERN} title="띄어쓰기가 아닌 글자를 넣어 주세요." />
+            <LengthNotice text={goalForm.title ?? ''} max={TITLE_MAX_LENGTH} />
           </div>
           <div className="form-row">
             <div className="form-group">
@@ -125,9 +138,14 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
               </select>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary" disabled={isSaving || descriptionTooLong}>
-            <i className="fas fa-plus"></i> {editingGoalId ? '목표 수정' : '목표 추가'}
-          </button>
+          <div className="goal-form-actions">
+            {editingGoalId !== null && (
+              <button type="button" className="btn btn-outline" onClick={resetForm} disabled={isSaving}>수정 취소</button>
+            )}
+            <button type="submit" className="btn btn-primary" disabled={isSaving || tooLong}>
+              <i className={`fas ${editingGoalId ? 'fa-edit' : 'fa-plus'}`}></i> {editingGoalId ? '목표 수정' : '목표 추가'}
+            </button>
+          </div>
         </form>
         {goalMessage && (
           <div className={`message ${goalMessage.type} show`} style={{marginTop: 12}}>{goalMessage.text}</div>
@@ -167,8 +185,8 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
                 </div>
               )}
               <div className="goal-actions">
-                <button className="edit-btn" onClick={() => handleGoalEdit(goal)}><i className="fas fa-edit"></i></button>
-                <button className="delete-btn" onClick={() => setDeletingGoalId(goal.id)}><i className="fas fa-trash"></i></button>
+                <button className="edit-btn" aria-label={`${goal.title} 수정`} title="목표 수정" onClick={() => handleGoalEdit(goal)}><i className="fas fa-edit"></i></button>
+                <button className="delete-btn" aria-label={`${goal.title} 삭제`} title="목표 삭제" onClick={() => setDeletingGoalId(goal.id)}><i className="fas fa-trash"></i></button>
               </div>
             </div>
           ))
@@ -181,7 +199,7 @@ export default function GoalsTab({ goals, addGoal, updateGoal, deleteGoal }: Pro
         message="이 목표를 삭제하면 되돌릴 수 없습니다. 삭제할까요?"
         confirmLabel="삭제"
         danger
-        onConfirm={confirmGoalDelete}
+        onConfirm={() => void confirmGoalDelete()}
         onCancel={() => setDeletingGoalId(null)}
       />
     </section>

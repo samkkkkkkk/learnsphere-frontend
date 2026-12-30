@@ -28,13 +28,13 @@ npm install
 npm run dev       # http://localhost:5173
 ```
 
-`/api` 요청은 Vite 프록시가 로컬 백엔드로 전달하므로 별도 설정이 필요 없습니다. 백엔드 없이도 로드맵(`/roadmap`)은 볼 수 있습니다.
+`/api` 요청은 Vite 프록시가 로컬 백엔드로 전달하므로 별도 설정이 필요 없습니다.
 
 ## 라우트
 
 | 경로 | 설명 | 인증 |
 | --- | --- | --- |
-| `/`, `/roadmap` | 메인, 학습 로드맵 | 없음 |
+| `/` | 메인 | 없음 |
 | `/react-learn` | 레벨별 레슨, 퀴즈, 레슨 튜터 | 튜터만 로그인 |
 | `/learning-manager` | 목표, 일정, AI 피드백, 진도 현황 | 로그인 |
 | `/login` | 로그인, 회원가입 | 없음 |
@@ -44,7 +44,7 @@ npm run dev       # http://localhost:5173
 
 | 구분 | 기술 |
 | --- | --- |
-| UI | React 19, React Router 7, 일반 CSS + CSS Modules |
+| UI | React 19, React Router 7, 일반 CSS |
 | 상태 | Context API (인증, 챗 창, 토스트, 집중 모드) |
 | 통신 | Axios, 네이티브 `fetch` (SSE 스트리밍) |
 | 콘텐츠 | react-markdown, remark-gfm, react-syntax-highlighter (지연 로드) |

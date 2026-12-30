@@ -195,6 +195,11 @@
   word-break: break-word;
 }
 
+/* 다른 레슨을 받는 동안 보던 레슨을 흐리게 한다 */
+.lesson-detail[aria-busy='true'] {
+  opacity: 0.6;
+}
+
 .lesson-detail h2 {
   color: var(--color-ink);
   margin: 0 0 var(--space-2);
