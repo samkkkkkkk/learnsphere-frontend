@@ -1,4 +1,5 @@
-// 서버(app/schemas의 chat.py, learning.py)와 같은 값이어야 한다
+// 서버(app/schemas의 auth.py, chat.py, learning.py)와 같은 값이어야 한다
+export const NICKNAME_MAX_LENGTH = 50;
 export const MESSAGE_MAX_LENGTH = 2000;
 export const DESCRIPTION_MAX_LENGTH = 2000;
 
